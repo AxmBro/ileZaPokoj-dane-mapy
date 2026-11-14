@@ -1,0 +1,18 @@
+[
+  {"place":"Kraków","street":"Rajska","number":"1","lat":50.064954,"lon":19.929442,"source":"OSM (Nominatim)"},
+  {"place":"Kraków","street":"Basztowa","number":"22","lat":50.065518,"lon":19.9431,"source":"OSM (Nominatim)"},
+  {"place":"Kraków","street":"pl. Szczepański","number":"4","lat":50.063996,"lon":19.934904,"source":"OSM (Nominatim)"},
+  {"place":"Kraków","street":"Franciszkańska","number":"3","lat":50.059593,"lon":19.935325,"source":"OSM (Nominatim)"},
+  {"place":"Kraków","street":"Krupnicza","number":"33","lat":50.062936,"lon":19.925169,"source":"OSM (Nominatim)"},
+  {"place":"Kraków","street":"al. 3 Maja","number":"1","lat":50.060437,"lon":19.92361,"source":"OSM (Nominatim)"},
+  {"place":"Kraków","street":"Lubicz","number":"48","lat":50.065927,"lon":19.956189,"source":"OSM (Nominatim)"},
+  {"place":"Warszawa","street":"Dobra","number":"56/66","lat":52.242469,"lon":21.024195,"source":"OSM (Nominatim)"},
+  {"place":"Gdańsk","street":"Gabriela Narutowicza","number":"11/12","lat":54.371419,"lon":18.619276,"source":"OSM (Nominatim)"},
+  {"place":"Gdańsk","street":"Długa","number":"46/47","lat":54.348895,"lon":18.652642,"source":"OSM (Nominatim)"},
+  {"place":"Gdańsk","street":"Toruńska","number":"1","lat":54.345554,"lon":18.646903,"source":"OSM (Nominatim)"},
+  {"place":"Poznań","street":"Henryka Wieniawskiego","number":"1","lat":52.408166,"lon":16.915613,"source":"OSM (Nominatim)"},
+  {"place":"Poznań","street":"Święty Marcin","number":"80/82","lat":52.408034,"lon":16.918695,"source":"OSM (Nominatim)"},
+  {"place":"Łódź","street":"Piotrkowska","number":"104","lat":51.76464,"lon":19.457702,"source":"OSM (Nominatim)"},
+  {"place":"Szczecin","street":"Małopolska","number":"48","lat":53.429393,"lon":14.55813,"source":"OSM (Nominatim)"},
+  {"place":"Katowice","street":"Bankowa","number":"12","lat":50.260701,"lon":19.028356,"source":"OSM (Nominatim)"}
+]
