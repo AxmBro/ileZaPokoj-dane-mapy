@@ -14,9 +14,6 @@ pipeline/fixtures/private/
 osrm-tmp/
 osrm_reference.json
 falsify-tmp/
-# Kafle mapy strony: styl, kafle i wycinek Protomaps - odtwarzalne z workflow kafle.yml
+# Kafle mapy strony: styl i kafle - odtwarzalne z workflow kafle.yml
 carto/
 tiles/
-*.pmtiles
-pmtiles
-pmtiles.tar.gz
