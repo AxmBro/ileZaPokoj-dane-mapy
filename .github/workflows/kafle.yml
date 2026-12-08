@@ -38,7 +38,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends postgresql postgresql-16-postgis-3 osm2pgsql osmium-tool \
-            python3-mapnik python3-psycopg2 python3-yaml python3-requests gdal-bin
+            python3-mapnik python3-psycopg2 python3-yaml python3-requests gdal-bin             fonts-noto-core fonts-noto-ui-core fonts-noto-extra fonts-noto-cjk fonts-hanazono fonts-unifont
           python3 -c "import mapnik; print('mapnik', mapnik.mapnik_version())"
       - name: Baza
         run: |
@@ -66,11 +66,11 @@ jobs:
           psql -q -d gis -f functions.sql
           psql -q -d gis -f common-values.sql
           psql -q -d gis -f indexes.sql
-      - name: Dane zewnetrzne stylu i fonty
+      # Fonty z pakietow Ubuntu, nie scripts/get-fonts.py: skrypt pada na martwym serwerze kroju Hanazono (osdn.net),
+      # a render_tiles.py rejestruje /usr/share/fonts w Mapniku.
+      - name: Dane zewnetrzne stylu
         working-directory: carto
-        run: |
-          python3 scripts/get-external-data.py -d gis
-          python3 scripts/get-fonts.py
+        run: python3 scripts/get-external-data.py -d gis
       - name: Styl dla Mapnika
         working-directory: carto
         run: |
