@@ -93,7 +93,7 @@ Wynik trafia do `out/current`. Bramki z adresami z prawdziwych ofert czytają `p
 
 Osobny workflow [`kafle.yml`](.github/workflows/kafle.yml), uruchamiany ręcznie: kafle PNG `{z}/{x}/{y}.png` Krakowa i okolic stylem [OpenStreetMap Carto](https://github.com/gravitystorm/openstreetmap-carto) (ten sam wygląd co mapa na openstreetmap.org) dla mapy na stronie, serwowane jako pliki statyczne, bez zapytań do zewnętrznych serwerów kafli. Zoom 10-12 obejmuje szerszy prostokąt, 13-15 samo miasto. Rysuje [`pipeline/render_tiles.py`](pipeline/render_tiles.py) metakaflami 8x8, tak jak serwer kafli OSM, żeby podpisy nie urywały się na krawędziach.
 
-Wydanie `kafle-RRRRMMDD-GGMMSS` (tylko z `main`) zawiera archiwum kafli, jego sumę SHA-256, `tiles.json` (liczba kafli i rozmiar per zoom) i `krakow-protomaps.pmtiles` - wycinek [Protomaps](https://protomaps.com/) tego samego obszaru do porównania podkładu.
+Wydanie `kafle-RRRRMMDD-GGMMSS` (tylko z `main`) zawiera archiwum kafli, jego sumę SHA-256, `tiles.json` (liczba kafli i rozmiar per zoom) i `krakow-protomaps.pmtiles` - wycinek [Protomaps](https://protomaps.com/) tego samego obszaru do porównania podkładu. Wydanie kafli nie dostaje znacznika `Latest`, bo serwer pobiera dane mapy z `releases/latest`.
 
 ## Licencje
 
