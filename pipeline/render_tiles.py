@@ -66,6 +66,8 @@ def main():
     xml, outdir, jobs = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), [parse_job(a) for a in sys.argv[3:]]
     # Sciezki symboli i fontow w mapnik.xml sa wzgledne do katalogu stylu.
     os.chdir(os.path.dirname(xml))
+    # Fonty stylu z pakietow systemu (workflow kafle.yml); Mapnik sam ich nie szuka.
+    mapnik.register_fonts("/usr/share/fonts", True)
     m = mapnik.Map(TILE, TILE)
     mapnik.load_map(m, xml)
     started, stats = time.time(), []
