@@ -1,0 +1,118 @@
+# Kafle mapy dla strony ileZaPokoj: Krakow i okolice stylem OpenStreetMap Carto (ten sam wyglad co tile.openstreetmap.org),
+# pliki PNG {z}/{x}/{y}.png serwowane statycznie, bez zapytan do zewnetrznych serwerow kafli.
+# Przebieg tylko reczny albo push na galaz kafle/**. Z main = wydanie "kafle-..." (serwer strony pobiera je raz);
+# z innej galezi = proba, kafle w artefakcie. Obok wycinek Protomaps tego samego obszaru do porownania podkladu.
+name: kafle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["kafle/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kafle
+  cancel-in-progress: false
+
+jobs:
+  render:
+    # ARM z tego samego powodu co dane-mapy.yml: czesc runnerow x64 Geofabrik odrzuca.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    # Jawne bash = pipefail: domyslne "bash -e" bez niego, wiec wyjatek przed "| tee" dawal zielony krok bez kafli.
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CARTO_VERSION: v6.1.0
+      PMTILES_VERSION: "1.31.2"
+      # Zoom 10-12 szerzej (widok 1440 px przy zoomie 11 obejmuje ok. 1 stopnia dlugosci), 13-15 samo miasto.
+      BBOX_WIDE: "19.4,49.8,20.5,50.3"
+      BBOX_CITY: "19.75,49.95,20.25,50.15"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Miejsce na dysku
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+      - name: Pakiety
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql postgresql-16-postgis-3 osm2pgsql osmium-tool \
+            python3-mapnik python3-psycopg2 python3-yaml python3-requests gdal-bin             fonts-noto-core fonts-noto-ui-core fonts-noto-extra fonts-noto-cjk fonts-hanazono fonts-unifont
+          python3 -c "import mapnik; print('mapnik', mapnik.mapnik_version())"
+      - name: Baza
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser -s "$USER"
+          createdb gis
+          psql -d gis -c 'CREATE EXTENSION postgis;' -c 'CREATE EXTENSION hstore;' -c 'ALTER SYSTEM SET jit=off;' -c 'SELECT pg_reload_conf();'
+      - name: Styl OpenStreetMap Carto
+        run: git clone --depth 1 --branch "$CARTO_VERSION" https://github.com/gravitystorm/openstreetmap-carto.git carto
+      # Prostokat zoomow 10-12 wychodzi poza malopolskie (Slask, Swietokrzyskie), wiec caly kraj jednym plikiem: trzy pliki
+      # wojewodztw pobrane w trakcie nocnej aktualizacji Geofabrik maja rozne wersje wezlow z granicy, a osmium merge
+      # zostawia obie ("Node ID twice in input" w extract). Jeden zrzut jak w dane-mapy.yml.
+      - name: Dane OSM
+        run: |
+          mkdir -p dl
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 -o dl/poland.osm.pbf \
+            "https://download.geofabrik.de/europe/poland-latest.osm.pbf"
+          osmium extract -b "$BBOX_WIDE" --strategy smart dl/poland.osm.pbf -o dl/area.osm.pbf
+          rm dl/poland.osm.pbf
+          osmium fileinfo -e dl/area.osm.pbf | grep -E "Timestamp|Number of" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Import do bazy
+        working-directory: carto
+        run: |
+          osm2pgsql -O flex -S openstreetmap-carto-flex.lua -d gis ../dl/area.osm.pbf
+          psql -q -d gis -f functions.sql
+          psql -q -d gis -f common-values.sql
+          psql -q -d gis -f indexes.sql
+      # Fonty z pakietow Ubuntu, nie scripts/get-fonts.py: skrypt pada na martwym serwerze kroju Hanazono (osdn.net),
+      # a render_tiles.py rejestruje /usr/share/fonts w Mapniku.
+      - name: Dane zewnetrzne stylu
+        working-directory: carto
+        run: python3 scripts/get-external-data.py -d gis
+      - name: Styl dla Mapnika
+        working-directory: carto
+        # Bez -a: carto 1.2.0 zna API Mapnika najwyzej 3.0.x, a Ubuntu ma Mapnik 3.1 ("Version 3.1.0 is not supported").
+        run: npx --yes carto@1.2.0 project.mml > mapnik.xml
+      - name: Rysowanie kafli
+        run: python3 pipeline/render_tiles.py carto/mapnik.xml tiles "10-12:$BBOX_WIDE" "13-15:$BBOX_CITY" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Wycinek Protomaps do porownania
+        run: |
+          curl -fsSL -o pmtiles.tar.gz \
+            "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_arm64.tar.gz"
+          tar -xzf pmtiles.tar.gz pmtiles
+          build=$(curl -fsSL https://build-metadata.protomaps.dev/builds.json | python3 -c "import json,sys; print(json.load(sys.stdin)[-1]['key'])")
+          ./pmtiles extract "https://build.protomaps.com/$build" krakow-protomaps.pmtiles --bbox="$BBOX_WIDE" --maxzoom=15
+          echo "Protomaps $build: $(du -h krakow-protomaps.pmtiles | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Paczka
+        run: |
+          dir=$(date -u +%Y%m%d-%H%M%S)
+          echo "KAFLE_DIR=$dir" >> "$GITHUB_ENV"
+          mkdir -p release
+          cp -r tiles "release/$dir"
+          tar -cf "kafle-$dir.tar" -C release "$dir"
+          sha256sum "kafle-$dir.tar" > "kafle-$dir.tar.sha256"
+          cp tiles/tiles.json tiles.json
+          du -sh "kafle-$dir.tar" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Wydanie tylko z main: przebieg z innej galezi to proba, serwer jej nie zobaczy.
+      - name: Wydanie
+        if: github.ref_name == 'main'
+        run: |
+          gh release create "kafle-$KAFLE_DIR" "kafle-$KAFLE_DIR.tar" "kafle-$KAFLE_DIR.tar.sha256" tiles.json krakow-protomaps.pmtiles \
+            --title "Kafle mapy $KAFLE_DIR" \
+            --notes "Dane: (c) OpenStreetMap contributors, ODbL 1.0. Styl: OpenStreetMap Carto $CARTO_VERSION (CC0). Wycinek Protomaps: (c) OpenStreetMap contributors, ODbL 1.0."
+      - name: Kafle z proby
+        if: github.ref_name != 'main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kafle-${{ github.run_id }}
+          path: |
+            kafle-*.tar
+            tiles.json
+            krakow-protomaps.pmtiles
+          retention-days: 7

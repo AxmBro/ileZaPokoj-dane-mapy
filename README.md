@@ -89,8 +89,15 @@ node pipeline/run_pipeline.mjs --pylib=pylib --publish=out
 
 Wynik trafia do `out/current`. Bramki z adresami z prawdziwych ofert czytają `pipeline/fixtures/private/`, którego nie ma w repo: lokalnie są pomijane, na runnerze dostarcza je sekret `PRIVATE_FIXTURES`.
 
+## Kafle mapy strony
+
+Osobny workflow [`kafle.yml`](.github/workflows/kafle.yml), uruchamiany ręcznie: kafle PNG `{z}/{x}/{y}.png` Krakowa i okolic stylem [OpenStreetMap Carto](https://github.com/gravitystorm/openstreetmap-carto) (ten sam wygląd co mapa na openstreetmap.org) dla mapy na stronie, serwowane jako pliki statyczne, bez zapytań do zewnętrznych serwerów kafli. Zoom 10-12 obejmuje szerszy prostokąt, 13-15 samo miasto. Rysuje [`pipeline/render_tiles.py`](pipeline/render_tiles.py) metakaflami 8x8, tak jak serwer kafli OSM, żeby podpisy nie urywały się na krawędziach.
+
+Wydanie `kafle-RRRRMMDD-GGMMSS` (tylko z `main`) zawiera archiwum kafli, jego sumę SHA-256, `tiles.json` (liczba kafli i rozmiar per zoom) i `krakow-protomaps.pmtiles` - wycinek [Protomaps](https://protomaps.com/) tego samego obszaru do porównania podkładu.
+
 ## Licencje
 
 - Kod: MIT ([`LICENSE`](LICENSE)).
 - Adresy: Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Przetworzenie: wybór pól, normalizacja nazw, podział na powiaty, kompresja.
 - Grafy dróg: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), pobrane z [Geofabrik](https://download.geofabrik.de/europe/poland.html).
+- Kafle mapy: dane © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); styl OpenStreetMap Carto, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Przy wyświetlaniu wymagany podpis "© OpenStreetMap".
