@@ -66,8 +66,9 @@ def main():
     xml, outdir, jobs = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), [parse_job(a) for a in sys.argv[3:]]
     # Sciezki symboli i fontow w mapnik.xml sa wzgledne do katalogu stylu.
     os.chdir(os.path.dirname(xml))
-    # Fonty stylu z pakietow systemu (workflow kafle.yml); Mapnik sam ich nie szuka.
-    mapnik.register_fonts("/usr/share/fonts", True)
+    # Fonty stylu z pakietow systemu (workflow kafle.yml); Mapnik sam ich nie szuka. register_fonts sam schodzi w podkatalogi
+    # (os.walk), a drugi argument to lista rozszerzen, nie flaga - True dawalo TypeError.
+    mapnik.register_fonts("/usr/share/fonts")
     m = mapnik.Map(TILE, TILE)
     mapnik.load_map(m, xml)
     started, stats = time.time(), []

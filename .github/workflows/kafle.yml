@@ -21,6 +21,10 @@ jobs:
     # ARM z tego samego powodu co dane-mapy.yml: czesc runnerow x64 Geofabrik odrzuca.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
+    # Jawne bash = pipefail: domyslne "bash -e" bez niego, wiec wyjatek przed "| tee" dawal zielony krok bez kafli.
+    defaults:
+      run:
+        shell: bash
     env:
       GH_TOKEN: ${{ github.token }}
       CARTO_VERSION: v6.1.0
