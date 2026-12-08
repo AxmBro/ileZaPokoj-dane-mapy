@@ -99,12 +99,14 @@ jobs:
           sha256sum "kafle-$dir.tar" > "kafle-$dir.tar.sha256"
           cp tiles/tiles.json tiles.json
           du -sh "kafle-$dir.tar" | tee -a "$GITHUB_STEP_SUMMARY"
-      # Wydanie tylko z main: przebieg z innej galezi to proba, serwer jej nie zobaczy.
+      # Wydanie tylko z main: przebieg z innej galezi to proba, serwer jej nie zobaczy. --latest=false: "Latest" zostaje
+      # przy wydaniu dane-*, bo vps-pull-map-data bierze releases/latest i odrzuca kazdy tag spoza dane-<data>.
       - name: Wydanie
         if: github.ref_name == 'main'
         run: |
           gh release create "kafle-$KAFLE_DIR" "kafle-$KAFLE_DIR.tar" "kafle-$KAFLE_DIR.tar.sha256" tiles.json krakow-protomaps.pmtiles \
             --title "Kafle mapy $KAFLE_DIR" \
+            --latest=false \
             --notes "Dane: (c) OpenStreetMap contributors, ODbL 1.0. Styl: OpenStreetMap Carto $CARTO_VERSION (CC0). Wycinek Protomaps: (c) OpenStreetMap contributors, ODbL 1.0."
       - name: Kafle z proby
         if: github.ref_name != 'main'
