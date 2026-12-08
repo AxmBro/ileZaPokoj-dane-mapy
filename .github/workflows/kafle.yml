@@ -48,16 +48,16 @@ jobs:
           psql -d gis -c 'CREATE EXTENSION postgis;' -c 'CREATE EXTENSION hstore;' -c 'ALTER SYSTEM SET jit=off;' -c 'SELECT pg_reload_conf();'
       - name: Styl OpenStreetMap Carto
         run: git clone --depth 1 --branch "$CARTO_VERSION" https://github.com/gravitystorm/openstreetmap-carto.git carto
-      # Prostokat zoomow 10-12 wychodzi poza malopolskie (Slask na zachodzie, Swietokrzyskie na polnocy): bez nich puste pola.
+      # Prostokat zoomow 10-12 wychodzi poza malopolskie (Slask, Swietokrzyskie), wiec caly kraj jednym plikiem: trzy pliki
+      # wojewodztw pobrane w trakcie nocnej aktualizacji Geofabrik maja rozne wersje wezlow z granicy, a osmium merge
+      # zostawia obie ("Node ID twice in input" w extract). Jeden zrzut jak w dane-mapy.yml.
       - name: Dane OSM
         run: |
           mkdir -p dl
-          for r in malopolskie slaskie swietokrzyskie; do
-            curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 -o "dl/$r.osm.pbf" \
-              "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
-          done
-          osmium merge dl/malopolskie.osm.pbf dl/slaskie.osm.pbf dl/swietokrzyskie.osm.pbf -o dl/merged.osm.pbf
-          osmium extract -b "$BBOX_WIDE" --strategy smart dl/merged.osm.pbf -o dl/area.osm.pbf
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 -o dl/poland.osm.pbf \
+            "https://download.geofabrik.de/europe/poland-latest.osm.pbf"
+          osmium extract -b "$BBOX_WIDE" --strategy smart dl/poland.osm.pbf -o dl/area.osm.pbf
+          rm dl/poland.osm.pbf
           osmium fileinfo -e dl/area.osm.pbf | grep -E "Timestamp|Number of" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Import do bazy
         working-directory: carto
