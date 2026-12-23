@@ -1,5 +1,7 @@
 # ileZaPokoj - dane mapy
 
+> **In English:** open map data for the whole of Poland, rebuilt every month by an automated pipeline: address points from the national register (PRG, CC BY 4.0) and road graphs with turn restrictions from OpenStreetMap (ODbL 1.0). A release is published only when all quality gates pass. Ready-made files are in [Releases](../../releases), the code is MIT. The rest of this README is in Polish.
+
 Raz w miesiącu automat buduje pliki mapy dla całej Polski: punkty adresowe z Państwowego Rejestru Granic (PRG) i grafy dróg z OpenStreetMap. Gotowe pliki są w [wydaniach](../../releases), bez opłat i do dowolnego użycia na [warunkach licencji](#licencje).
 
 Korzysta z nich [ileZaPokoj](https://www.ilezapokoj.pl), wtyczka do przeglądarki, która pokazuje oferty pokoi na mapie. Wtyczka liczy z nich adres oferty i trasę do wybranego punktu w przeglądarce użytkownika, bez zapytań do zewnętrznych serwerów geokodowania i tras.

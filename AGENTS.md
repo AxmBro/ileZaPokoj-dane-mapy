@@ -24,7 +24,7 @@ git grep -nIP "[\x{2013}\x{2014}\x{2026}\x{201E}\x{201D}]" -- ':!pipeline/normal
 
 ## Forma
 
-- Teksty dla ludzi po polsku, identyfikatory po angielsku. Myślnik wyłącznie ASCII `-`, strzałka `->`.
+- Teksty dla ludzi po polsku, identyfikatory po angielsku. Wyjątek: krótki opis po angielsku na górze README, aktualny razem z polskim. Myślnik wyłącznie ASCII `-`, strzałka `->`.
 - Komentarz w kodzie = kontrakt: wejście, wyjście, pułapka, skąd liczba. Bez historii zmian, dat poprawek i opowieści - to jest w git.
 - README opisuje stan obecny dla osoby z zewnątrz: co powstaje, jak użyć, jak zbudować, licencje.
 - Commity: `type(scope): konkret` po polsku, opis "dlaczego" przy nietrywialnej zmianie.
