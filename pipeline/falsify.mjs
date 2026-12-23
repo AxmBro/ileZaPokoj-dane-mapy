@@ -1,6 +1,7 @@
 // Test falsyfikujacy: psuje wejscie albo gotowe pliki i sprawdza, ze deploy sie zatrzymuje, a publikacja zostaje nietknieta.
-// Uzycie: node falsify.mjs <root> <work udanego przebiegu> [--only=id,id]
-// Kazdy scenariusz idzie przez prawdziwy run_pipeline.mjs. Wynik: results/falsify.json.
+// Uzycie: node falsify.mjs <root> <work udanego przebiegu> [--publish=<katalog publikacji>] [--only=id,id]
+// Kazdy scenariusz idzie przez prawdziwy run_pipeline.mjs. Wynik: results/falsify.json i kod 1, gdy choc jeden scenariusz nie
+// zachowal sie zgodnie z oczekiwaniem (nie stanal, stanal na innej bramce albo sam test padl).
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -12,12 +13,13 @@ const [root, good, ...opts] = process.argv.slice(2);
 const only = opts.find((o) => o.startsWith("--only="))?.slice(7).split(",");
 const base = path.join(root, "build", "falsify");
 const dl = path.join(root, "dl");
-const publish = path.join(root, "build", "published");
+const publish = path.resolve(opts.find((o) => o.startsWith("--publish="))?.slice(10) ?? path.join(root, "out"));
 const pylib = path.join(root, "pylib");
 const prev = path.join(publish, "current", "counts.json");
 fs.mkdirSync(base, { recursive: true });
 const python = process.env.PYTHON || "python";
 const out = path.join(root, "results", "falsify.json");
+fs.mkdirSync(path.dirname(out), { recursive: true });
 const results = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : {};
 
 const fingerprint = () => {
@@ -69,7 +71,7 @@ const SCENARIOS = {
   "shuffle-numbers": { expect: ["osm-control"], make: prgMut("shuffle-numbers") },
   "shuffle-streets": { expect: ["osm-control"], make: prgMut("shuffle-streets") },
   "pbf-truncated": { expect: ["osm-input", "crash:osm_extract"], make: (dir) => {
-    cutFile(path.join(dl, "poland-latest.osm.pbf"), path.join(dir, "bad.pbf"), 0.6);
+    cutFile(path.join(dl, "poland.osm.pbf"), path.join(dir, "bad.pbf"), 0.6);
     return ["--pbf=" + path.join(dir, "bad.pbf"), "--reuse-prg=" + good];
   } },
   "oversize-file": { expect: ["file-limits"], make: hook("oversize") },
@@ -108,6 +110,7 @@ function lostWays(maxClass, every, minClass = 0) {
   };
 }
 
+let bad = 0;
 for (const [id, sc] of Object.entries(SCENARIOS)) {
   if (only && !only.includes(id)) continue;
   const dir = path.join(base, id);
@@ -133,9 +136,12 @@ for (const [id, sc] of Object.entries(SCENARIOS)) {
   } catch (e) {
     rec = { expect: sc.expect, verdict: "BLAD_TESTU", error: String(e.message).slice(0, 400) };
   }
+  rec.asExpected = sc.hole ? rec.verdict === "PRZESZLO" : rec.verdict === "ZATRZYMANY" && rec.caughtByExpected;
+  if (!rec.asExpected) bad += 1;
   results[id] = rec;
   fs.writeFileSync(out, JSON.stringify(results, null, 1));
-  console.log(id, rec.verdict, rec.failedGates ?? rec.error, `${rec.seconds}s`);
+  console.log(rec.asExpected ? "ok  " : "BLAD", id, rec.verdict, rec.failedGates ?? rec.error);
   // Duze pliki scenariusza nie sa potrzebne po tescie; raport zostaje w results.
   fs.rmSync(dir, { recursive: true, force: true });
 }
+process.exit(bad ? 1 : 0);
