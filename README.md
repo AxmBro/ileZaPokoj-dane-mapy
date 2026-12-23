@@ -25,7 +25,7 @@ Zawartość katalogu:
 | `graph-index.json.gz` | obszary i mapa zasięgu plików grafu | OSM |
 | `manifest.json` | format, źródła z datami, licencje, rozmiar i SHA-256 każdego pliku | - |
 
-Adresy i grafy leżą w osobnych plikach, więc licencje się nie mieszają: adresy to wyłącznie PRG, grafy wyłącznie OSM.
+Adresy i grafy leżą w osobnych plikach, więc licencje się nie mieszają: adresy to wyłącznie PRG, grafy wyłącznie OSM. Jedyny wyjątek to `counts.json`: liczniki z obu źródeł i lista mostów z OSM są w nim w osobnych polach, a pole `licences` mówi, które jest z czego.
 
 Plik grafu to kontener nazwanych strumieni z numerem `format` w nagłówku. Czytający bierze strumienie po nazwie i pomija nieznane, więc nowe dane (w formacie 2 doszły zakazy skrętu `bans` i bit zakazu przyłączania adresów do autostrad) nie psują starszego programu. Zmiana znaczenia istniejącego strumienia wymaga nowej magii pliku.
 
@@ -97,7 +97,7 @@ Wydanie `kafle-RRRRMMDD-GGMMSS` (tylko z `main`) zawiera archiwum kafli, jego su
 
 ## Licencje
 
-- Kod: MIT ([`LICENSE`](LICENSE)).
-- Adresy: Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Przetworzenie: wybór pól, normalizacja nazw, podział na powiaty, kompresja.
-- Grafy dróg: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), pobrane z [Geofabrik](https://download.geofabrik.de/europe/poland.html).
-- Kafle mapy: dane © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); styl OpenStreetMap Carto, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Przy wyświetlaniu wymagany podpis "© OpenStreetMap".
+- Kod: MIT ([`LICENSE`](LICENSE)). Stawki kar za skręt i tabele prędkości powstały na podstawie profilu `car.lua` z OSRM (BSD-2-Clause, [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)).
+- Adresy: Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Opracowano na podstawie materiałów państwowego zasobu geodezyjnego i kartograficznego. Przetworzenie: wybór pól, normalizacja nazw, podział na powiaty, kompresja. Datę pliku źródłowego i datę pobrania podaje `manifest.json` (`sources`).
+- Grafy dróg: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), pobrane z [Geofabrik](https://download.geofabrik.de/europe/poland.html). Na tej samej licencji są adresy testowe w `pipeline/fixtures/known_addresses.json`.
+- Kafle mapy: dane © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); styl OpenStreetMap Carto, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Przy wyświetlaniu wymagany widoczny podpis "© OpenStreetMap" z odnośnikiem do https://www.openstreetmap.org/copyright.

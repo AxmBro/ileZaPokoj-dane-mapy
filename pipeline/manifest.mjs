@@ -3,7 +3,7 @@
 // Uzycie: node manifest.mjs <addrDir> <graphDir> <stageDir> <sources.json> <snapshot>
 import fs from "node:fs";
 import path from "node:path";
-import { gzip, sha256, readJson, writeJson } from "./common.mjs";
+import { gzip, sha256, readJson, writeJson, OSM_LICENCE, PRG_LICENCE } from "./common.mjs";
 
 const [addrDir, graphDir, stage, sourcesFile, snapshot] = process.argv.slice(2);
 fs.rmSync(stage, { recursive: true, force: true });
@@ -23,7 +23,7 @@ const coarse = graph.results.find((r) => r.kind === "coarse");
 const gi = {
   format: 1,
   snapshot: graph.snapshot,
-  attribution: "OpenStreetMap contributors, ODbL 1.0",
+  attribution: OSM_LICENCE,
   coarse: { file: coarse.file, sha256: coarse.sha256, nodes: coarse.nodes },
   areas: graph.results.filter((r) => r.kind !== "coarse").map((r) => ({ area: r.area, kind: r.kind, file: r.file, terc: r.terc, nodes: r.nodes, coverage: r.coverage })),
 };
@@ -38,7 +38,7 @@ writeJson(path.join(stage, "manifest.json"), {
   graphFormat: 2,
   turnProfile: "OSRM car.lua master 746c97c, bez oncoming_turn_penalty",
   sources,
-  licences: { prg: "Państwowy Rejestr Granic, GUGiK, CC BY 4.0", osm: "OpenStreetMap contributors, ODbL 1.0" },
+  licences: { prg: PRG_LICENCE, osm: OSM_LICENCE },
   totals: { files: files.length + 1, bytes: files.reduce((a, f) => a + f.size, 0) },
   files,
 });

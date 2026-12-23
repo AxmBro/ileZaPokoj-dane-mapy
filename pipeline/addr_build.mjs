@@ -3,7 +3,7 @@
 // Wynik: addr-<TERYT>.bin.gz, addr-index.json.gz (miejscowosc -> powiaty), addr_stats.json.
 import fs from "node:fs";
 import path from "node:path";
-import { gzip, sha256, writeJson, reportResources } from "./common.mjs";
+import { gzip, sha256, writeJson, reportResources, PRG_LICENCE } from "./common.mjs";
 import { encodeAddr } from "./addr_format.mjs";
 import { fold } from "./normalize.mjs";
 
@@ -11,7 +11,7 @@ const [prgDir, outDir, snapshot, ...opts] = process.argv.slice(2);
 const variants = opts.includes("--variants");
 const t0 = Date.now();
 fs.mkdirSync(outDir, { recursive: true });
-const attribution = "Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, CC BY 4.0";
+const attribution = PRG_LICENCE;
 const files = fs.readdirSync(prgDir).filter((f) => /^\d{4}\.tsv$/.test(f)).sort();
 const results = [];
 const placeIndex = new Map();

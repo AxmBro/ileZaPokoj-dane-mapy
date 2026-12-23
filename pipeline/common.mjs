@@ -4,6 +4,11 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 
+// Noty licencyjne jada w kazdym pliku danych i w manifescie: ODbL 4.2 wymaga adresu licencji przy bazie, CC BY 4.0 adresu i
+// informacji o przetworzeniu, a GUGiK formulki o materialach zasobu.
+export const OSM_LICENCE = "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/";
+export const PRG_LICENCE = "Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Opracowano na podstawie materiałów państwowego zasobu geodezyjnego i kartograficznego. Dane przetworzone: wybór pól, normalizacja nazw, podział na powiaty, kompresja.";
+
 const R = 6371008.8;
 const rad = Math.PI / 180;
 export function hav(lat1, lon1, lat2, lon2) {

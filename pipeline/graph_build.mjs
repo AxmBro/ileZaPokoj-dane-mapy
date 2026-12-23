@@ -5,7 +5,7 @@
 // i nie moga zniknac przy skracaniu wezlow stopnia 2.
 import fs from "node:fs";
 import path from "node:path";
-import { gzip, sha256, writeJson, readJson, reportResources } from "./common.mjs";
+import { gzip, sha256, writeJson, readJson, reportResources, OSM_LICENCE } from "./common.mjs";
 import { COVER_DLAT, COVER_DLON, encodeCoverage, encodeGraph } from "./graph_format.mjs";
 
 const [osmDir, areasFile, outDir, ...opts] = process.argv.slice(2);
@@ -743,7 +743,7 @@ for (let w = 0; w < nw; w += 1) {
   const mid = (wayStart[w] + wayStart[w + 1]) >> 1;
   bridges.push([Math.round(refLat[mid] / 1000), Math.round(refLon[mid] / 1000)]);
 }
-const attribution = "OpenStreetMap contributors, ODbL 1.0";
+const attribution = OSM_LICENCE;
 
 function finish(slug, kind, g, cover, portals, extra = {}) {
   const header = { format: 2, area: slug, kind, snapshot, attribution, ...(cover ? { coverage: cover.meta } : {}), ...extra };
