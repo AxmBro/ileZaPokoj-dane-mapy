@@ -128,7 +128,8 @@ for (const a of picked) {
   }
 }
 const all = dist(errAll, 2);
-const alarm = all.p50 > MAX_P50 || all.p90 > MAX_P90;
+// Brak par to tez alarm: dist() daje wtedy null, a null > prog jest falszem.
+const alarm = !all.n || all.p50 > MAX_P50 || all.p90 > MAX_P90;
 fs.writeFileSync(out, JSON.stringify({ image: IMAGE, month, all, alarm, results }));
 console.log(`${alarm ? "ALARM" : "OK"} wzorzec OSRM: pary ${all.n}, km p50 ${all.p50}% (prog ${MAX_P50}), p90 ${all.p90}% (prog ${MAX_P90}), p99 ${all.p99}%, max ${all.max}%`);
 if (alarm && process.env.GITHUB_ACTIONS) console.log(`::warning title=Wzorzec tras::km p50 ${all.p50}%, p90 ${all.p90}%`);

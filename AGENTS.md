@@ -6,17 +6,17 @@ Zasady dla agentów AI i osób, które zmieniają to repo. Repo jest **publiczne
 
 | Tak | Nie |
 |---|---|
-| kod automatu, bramki, testy falsyfikujące | adresy z ofert OLX (ulica + numer domu wynajmującego) - tylko sekret `PRIVATE_FIXTURES` |
-| adresy z PRG i OSM bez związku z ofertami (np. losowa próbka do bramki `known-addr`) | ścieżki z dysku, nazwy kont, adresy serwera, e-maile, tokeny |
+| kod automatu, bramki, testy falsyfikujące | prywatne dane testowe (adresy z ofert) - tylko sekret `PRIVATE_FIXTURES` |
+| adresy budynków instytucji (biblioteki, urzędy, uczelnie) do bramki `known-addr`; bramka staje, gdy wpis jest też na liście prywatnej | ścieżki z dysku, nazwy kont, adresy serwera, e-maile, tokeny |
 | liczby z pomiarów potrzebne kodowi (progi, mnożniki) z jednym zdaniem skąd | odnośniki do prywatnych repo i notatek (`src/...` wtyczki, notatki z researchu, nazwy prób) |
 
-Plik z adresami z ofert idzie wyłącznie do `pipeline/fixtures/private/` (w `.gitignore`), a na runner przez sekret: `node pipeline/private_fixtures.mjs` zapisuje go z `PRIVATE_FIXTURES` (JSON `{ "nazwa_pliku.json": [...] }`). Zmiana tych plików = nowa wartość sekretu (`gh secret set PRIVATE_FIXTURES`), nie commit.
+Plik z prywatnymi danymi idzie wyłącznie do `pipeline/fixtures/private/` (w `.gitignore`), a na runner przez sekret: `node pipeline/private_fixtures.mjs` zapisuje go z `PRIVATE_FIXTURES` (JSON `{ "nazwa_pliku.json": [...] }`). Zmiana tych plików = nowa wartość sekretu (`gh secret set PRIVATE_FIXTURES`), nie commit.
 
 ## Sprawdzenie przed push
 
 ```bash
 git ls-files | grep -iE "private/|offer_addr"          # musi być pusto
-git grep -nIE "Users|AppData|NOTATKI|src/|@gmail" -- ':!AGENTS.md'      # musi być pusto
+git grep -nIE "Users|AppData|NOTATKI|src/|@gmail|[.]ps1|vps-" -- ':!AGENTS.md'      # musi być pusto
 git grep -nIP "[\x{2013}\x{2014}\x{2026}\x{201E}\x{201D}]" -- ':!pipeline/normalize.mjs' ':!AGENTS.md'   # musi być pusto
 ```
 

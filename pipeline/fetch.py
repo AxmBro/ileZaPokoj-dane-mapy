@@ -2,7 +2,8 @@
 # Uzycie: python -I fetch.py <dl> [--only=prg|osm]. Zero zaleznosci poza stdlib.
 # Kontrakt: plik docelowy pojawia sie tylko po pelnym pobraniu (rozmiar == Content-Length) i, gdy zrodlo podaje sume
 # (Geofabrik `.md5`), po zgodnosci sumy. Pobrane pliki to dane niezaufane: tylko dl, nic stamtad nie jest wykonywane.
-# Bez petli ponowien poza `fetch_once` - Geofabrik blokuje zakresy IP za agresywne pobieranie.
+# Ponowienia z rosnaca przerwa (krotkie zapytania: `with_retry`, duzy plik: `get`) - Geofabrik blokuje zakresy IP za agresywne
+# pobieranie.
 import hashlib, json, os, sys, time, urllib.error, urllib.request
 
 # Geofabrik przenosi kraje do wlasnych folderow (2026-11): nowy adres pierwszy, stary zapasowo. Suma `.md5` spod adresu po

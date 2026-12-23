@@ -1,5 +1,5 @@
 // Zapis prywatnych fixture bramek z sekretu `PRIVATE_FIXTURES` (JSON: { nazwa_pliku: zawartosc }) do fixtures/private/.
-// To adresy z prawdziwych ofert OLX (ulica + numer domu wynajmujacego) - nie leza w publicznym repo.
+// To prywatne dane testowe - nie leza w publicznym repo.
 // Brak sekretu = nic nie zapisuje; bramki `offer-addr` na runnerze (CI) wtedy padaja i publikacja zostaje stara.
 import fs from "node:fs";
 import path from "node:path";

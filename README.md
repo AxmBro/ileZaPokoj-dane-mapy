@@ -1,6 +1,8 @@
 # ileZaPokoj - dane mapy
 
-Raz w miesiącu automat buduje pliki mapy dla wtyczki [ileZaPokoj](https://www.ilezapokoj.pl): punkty adresowe z PRG i grafy dróg z OpenStreetMap dla całej Polski. Wtyczka liczy z nich adres oferty i trasę do wybranego punktu w przeglądarce użytkownika, bez zapytań do zewnętrznych serwerów geokodowania i tras.
+Raz w miesiącu automat buduje pliki mapy dla całej Polski: punkty adresowe z Państwowego Rejestru Granic (PRG) i grafy dróg z OpenStreetMap. Gotowe pliki są w [wydaniach](../../releases), bez opłat i do dowolnego użycia na [warunkach licencji](#licencje).
+
+Korzysta z nich [ileZaPokoj](https://www.ilezapokoj.pl), wtyczka do przeglądarki, która pokazuje oferty pokoi na mapie. Wtyczka liczy z nich adres oferty i trasę do wybranego punktu w przeglądarce użytkownika, bez zapytań do zewnętrznych serwerów geokodowania i tras.
 
 Repo jest publiczne celowo: udostępnia metodę budowy bazy pochodnej z OpenStreetMap (ODbL 1.0, art. 4.6).
 
@@ -12,7 +14,7 @@ Każde wydanie to [GitHub Release](../../releases) `dane-RRRRMMDD-GGMMSS` z trze
 |---|---|
 | `dane-RRRRMMDD-GGMMSS.tar` | katalog `RRRRMMDD-GGMMSS/` z plikami danych (niżej) |
 | `dane-RRRRMMDD-GGMMSS.tar.sha256` | suma SHA-256 archiwum |
-| `counts.json` | liczniki punktów, węzłów i zakazów oraz lista mostów - odniesienie bramek następnego wydania |
+| `counts.json` | liczniki punktów, węzłów i zakazów oraz lista mostów - odniesienie bramek następnego wydania; ten sam plik jest w archiwum |
 
 Zawartość katalogu:
 
@@ -38,6 +40,21 @@ gh release download --repo AxmBro/ileZaPokoj-dane-mapy --pattern 'dane-*'
 sha256sum -c dane-*.tar.sha256
 tar -xf dane-*.tar
 ```
+
+Odczyt adresu w Node, z katalogu głównego tego repo (`1261` to TERYT Krakowa):
+
+```js
+import fs from "node:fs";
+import zlib from "node:zlib";
+import { createAddrIndex, decodeAddr, lookup } from "./pipeline/addr_format.mjs";
+
+const file = zlib.gunzipSync(fs.readFileSync("20261208-151206/addr-1261.bin.gz"));
+const index = createAddrIndex(decodeAddr(file));
+const { status, chosen } = lookup(index, { place: "Kraków", street: "Rajska", number: "1" });
+console.log(status, chosen.lat, chosen.lon); // exact 50.06488 19.92963
+```
+
+Grafy czyta `decodeGraph` z [`graph_format.mjs`](pipeline/graph_format.mjs), a trasę liczy [`edge_search.mjs`](pipeline/edge_search.mjs).
 
 Serwowanie bez przestoju (tak robi serwer wtyczki):
 
@@ -76,7 +93,7 @@ Pliki `.gz` serwuj bez `Content-Encoding` - klient rozpakowuje je sam.
 | - | `pipeline/private_fixtures.mjs` | zapisuje prywatne dane testowe z sekretu runnera (adresy z ofert nie leżą w repo) |
 | - | `pipeline/falsify.mjs`, `pipeline/falsify_prg.py`, `pipeline/falsify_hooks/`, `pipeline/falsify_graph.mjs` | testy bramek: psują wejście albo gotowe pliki i sprawdzają, że publikacja staje |
 
-[`falsify.mjs`](pipeline/falsify.mjs) celowo psuje wejście albo gotowe pliki ([`falsify_hooks/`](pipeline/falsify_hooks)) i sprawdza, że bramki zatrzymują publikację.
+Testy bramek celowo psują wejście albo gotowe pliki i sprawdzają, że publikacja staje na właściwej bramce. [`falsify_graph.mjs`](pipeline/falsify_graph.mjs) idzie w każdym przebiegu próbnym (z gałęzi innej niż `main`). [`falsify.mjs`](pipeline/falsify.mjs) wymaga pobranych danych i udanego przebiegu, więc uruchamia się go ręcznie: `node pipeline/falsify.mjs . build/run-RRRR-MM-DD`. Własnego testu nie mają jeszcze bramki `prg-total`, `prg-quality`, `known-addr`, `offer-addr`, `powiat-contain`, `roundtrip`, `traps`, `street-key`, `coverage-snap` i `graph-route`.
 
 ## Budowa lokalna
 
@@ -87,11 +104,11 @@ python -m pip install --target pylib -r pipeline/requirements.txt
 node pipeline/run_pipeline.mjs --pylib=pylib --publish=out
 ```
 
-Wynik trafia do `out/current`. Bramki z adresami z prawdziwych ofert czytają `pipeline/fixtures/private/`, którego nie ma w repo: lokalnie są pomijane, na runnerze dostarcza je sekret `PRIVATE_FIXTURES`.
+Wynik trafia do `out/current`. Bramka `offer-addr` czyta prywatne dane testowe z `pipeline/fixtures/private/`, których nie ma w repo: lokalnie jest pomijana, na runnerze dostarcza je sekret `PRIVATE_FIXTURES`. W forku bez tego sekretu workflow zatrzyma się na tej bramce.
 
 ## Kafle mapy strony
 
-Osobny workflow [`kafle.yml`](.github/workflows/kafle.yml), uruchamiany ręcznie: kafle PNG `{z}/{x}/{y}.png` Krakowa i okolic stylem [OpenStreetMap Carto](https://github.com/gravitystorm/openstreetmap-carto) (ten sam wygląd co mapa na openstreetmap.org) dla mapy na stronie, serwowane jako pliki statyczne, bez zapytań do zewnętrznych serwerów kafli. Zoom 10-12 obejmuje szerszy prostokąt, 13-15 samo miasto. Rysuje [`pipeline/render_tiles.py`](pipeline/render_tiles.py) metakaflami 8x8, tak jak serwer kafli OSM, żeby podpisy nie urywały się na krawędziach.
+Osobny workflow [`kafle.yml`](.github/workflows/kafle.yml), uruchamiany ręcznie albo pushem na gałąź `kafle/**` (próba bez wydania): kafle PNG `{z}/{x}/{y}.png` Krakowa i okolic stylem [OpenStreetMap Carto](https://github.com/gravitystorm/openstreetmap-carto) (ten sam wygląd co mapa na openstreetmap.org) dla mapy na stronie, serwowane jako pliki statyczne, bez zapytań do zewnętrznych serwerów kafli. Zoom 10-12 obejmuje szerszy prostokąt, 13-15 samo miasto. Rysuje [`pipeline/render_tiles.py`](pipeline/render_tiles.py) metakaflami 8x8, tak jak serwer kafli OSM, żeby podpisy nie urywały się na krawędziach.
 
 Wydanie `kafle-RRRRMMDD-GGMMSS` (tylko z `main`) zawiera archiwum kafli, jego sumę SHA-256 i `tiles.json` (liczba kafli i rozmiar per zoom). Wydanie kafli nie dostaje znacznika `Latest`, bo serwer pobiera dane mapy z `releases/latest`.
 

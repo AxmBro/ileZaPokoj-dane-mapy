@@ -133,7 +133,7 @@ function polygonTools(geo) {
   return { test, distM };
 }
 
-// Adresy z prawdziwych ofert OLX (ulica + numer domu wynajmujacego) nie leza w publicznym repo: workflow zapisuje je
+// Prywatne dane testowe nie leza w publicznym repo: workflow zapisuje je
 // z sekretu do `fixtures/private/`. Brak pliku na runnerze (CI) zatrzymuje publikacje, lokalnie bramka mowi, ze pominieta.
 const PRIVATE_DIR = path.join(fixDir, "private");
 const readPrivate = (name) => (fs.existsSync(path.join(PRIVATE_DIR, name)) ? readJson(path.join(PRIVATE_DIR, name)) : null);
@@ -449,7 +449,7 @@ gate("graph-sanity", "puste lub rozsypane miasto, ucieta siec, skok rozmiaru", "
   return { ok: !bad.length, info: `obszary ${GRAPH_LIST.length}, najnizszy SCC ${worst}%, bufor ${graphStats.bufferM} m${sameBuffer ? "" : " (zmieniony, delta wezlow pominieta)"}, zle: ${bad.slice(0, 8).join(" ") || "-"}` };
 });
 
-// Punkty kontrolne zasiegu; wspolrzedne reczne, orientacyjne, jak w weryfikacji sekcja D.
+// Punkty kontrolne zasiegu; wspolrzedne reczne, orientacyjne.
 const COVER_POINTS = [
   { name: "Legionowo", lat: 52.4017, lon: 20.9264, area: "warszawa", expect: "out_of_file", alt: "aglo-warszawa" },
   { name: "Otwock", lat: 52.1059, lon: 21.2618, area: "warszawa", expect: "out_of_file", alt: "aglo-warszawa" },

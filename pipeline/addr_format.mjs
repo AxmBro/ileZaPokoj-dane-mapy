@@ -172,7 +172,7 @@ function streetGroups(m, street) {
   }
   return null;
 }
-// Kolejnosc wyboru jak `exact_number` UUG: numer dokladny, potem budynek zlozony, potem podstawa numeru z lokalem.
+// Kolejnosc wyboru: numer dokladny, potem budynek zlozony, potem podstawa numeru z lokalem.
 // Nigdy nie zwraca innego numeru na podstawie wspolnego poczatku: "Dluga 999" to nie "Dluga 9".
 function findNumber(d, groups, query) {
   const q = parseNumber(query);

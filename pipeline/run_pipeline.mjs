@@ -1,9 +1,9 @@
 // Etap 1 jednym poleceniem: pobranie, odczyt PRG, adresy, OSM, obszary, grafy, manifest, bramki, deploy do katalogu.
-// Uzycie: node run_pipeline.mjs [--root=<katalog pipeline>] [--pylib=<dir>] [--work=<dir>] [--publish=<dir>]
+// Uzycie: node run_pipeline.mjs [--root=<katalog repo>] [--pylib=<dir>] [--work=<dir>] [--publish=<dir>]
 //   [--prg=<zip>] [--pbf=<pbf>] [--skip-fetch] [--reuse-osm=<work z gotowym osm,graph>] [--reuse-prg=<work z gotowym prg,addr>]
 //   [--prev=<liczniki>] [--stage-hook=<skrypt mjs dostajacy katalog work>] [--variants] [--tag=<nazwa>] [--no-deploy]
 // Kontrakt deployu: `current` podmieniany przez rename dopiero po zielonych bramkach; padniety krok zostawia stare pliki.
-// Jeden proces naraz. Priorytet i rdzenie ustawia run_low.ps1 albo runner; potomkowie je dziedzicza.
+// Jeden proces naraz. Priorytet i rdzenie ustawia ten, kto uruchamia; potomkowie je dziedzicza.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
