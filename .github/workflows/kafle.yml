@@ -29,6 +29,7 @@ jobs:
       contents: write
     env:
       CARTO_VERSION: v6.1.0
+      CARTO_COMMIT: 0e52579ce1640ef48303ac54213a5a11edd03413
       # Zoom 10-12 szerzej (widok 1440 px przy zoomie 11 obejmuje ok. 1 stopnia dlugosci), 13-15 samo miasto.
       BBOX_WIDE: "19.4,49.8,20.5,50.3"
       BBOX_CITY: "19.75,49.95,20.25,50.15"
@@ -54,7 +55,10 @@ jobs:
           createdb gis
           psql -d gis -c 'CREATE EXTENSION postgis;' -c 'CREATE EXTENSION hstore;' -c 'ALTER SYSTEM SET jit=off;' -c 'SELECT pg_reload_conf();'
       - name: Styl OpenStreetMap Carto
-        run: git clone --depth 1 --branch "$CARTO_VERSION" https://github.com/gravitystorm/openstreetmap-carto.git carto
+        # Tag da sie przestawic, a skrypty stylu sa uruchamiane na runnerze: inny commit niz CARTO_COMMIT zatrzymuje przebieg.
+        run: |
+          git clone --depth 1 --branch "$CARTO_VERSION" https://github.com/gravitystorm/openstreetmap-carto.git carto
+          test "$(git -C carto rev-parse HEAD)" = "$CARTO_COMMIT"
       # Prostokat zoomow 10-12 wychodzi poza malopolskie (Slask, Swietokrzyskie), wiec caly kraj jednym plikiem: trzy pliki
       # wojewodztw pobrane w trakcie nocnej aktualizacji Geofabrik maja rozne wersje wezlow z granicy, a osmium merge
       # zostawia obie ("Node ID twice in input" w extract). Jeden zrzut jak w dane-mapy.yml.
