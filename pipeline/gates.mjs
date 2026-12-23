@@ -182,14 +182,15 @@ gate("prg-quality", "przesuniete kolumny, zepsute kodowanie, puste pola", "bledy
   return { ok: bad / prg.declared < 0.0005 && share > 0.3 && share < 0.42 && prg.crcOk === true, info: `odrzucone ${bad}, bez ulicy ${(share * 100).toFixed(2)}%, CRC ${prg.crcOk}` };
 });
 gate("known-addr", "przesuniecie ukladu, zepsuty klucz, zgubione miasto", "blad pojedynczego adresu spoza fixture", () => {
-  const list = [...readJson(path.join(fixDir, "known_addresses.json")), ...(readPrivate("known_addresses.json") || [])];
+  const list = [...readJson(path.join(fixDir, "known_addresses.json")), ...(readPrivate("known_addresses.json") || []).map((a) => ({ ...a, hidden: true }))];
   const rows = list.map((a) => {
     const r = queryAll({ place: a.place, street: a.street, number: a.number });
     return { ...a, status: r.status, m: r.candidates?.length ? Math.round(near(r, a.lat, a.lon)) : null };
   });
-  detail.knownAddresses = rows;
+  // Raport i log przebiegu sa publiczne: wpisy z PRIVATE_FIXTURES licza sie do wyniku, ale nigdzie sie nie wypisuja.
+  detail.knownAddresses = rows.filter((r) => !r.hidden);
   const bad = rows.filter((r) => !["exact", "composite"].includes(r.status) || r.m === null || r.m > 100);
-  return { ok: bad.length <= Math.floor(rows.length * 0.05), info: `${rows.length - bad.length}/${rows.length} w 100 m, max ${Math.max(...rows.map((r) => r.m ?? 0))} m; zle: ${bad.map((b) => `${b.street} ${b.number}:${b.status}:${b.m}`).join("; ") || "-"}` };
+  return { ok: bad.length <= Math.floor(rows.length * 0.05), info: `${rows.length - bad.length}/${rows.length} w 100 m, max ${Math.max(...rows.map((r) => r.m ?? 0))} m; zle: ${bad.map((b) => `${b.hidden ? "wpis prywatny" : `${b.street} ${b.number}`}:${b.status}:${b.m}`).join("; ") || "-"}` };
 });
 gate("offer-addr", "spadek trafien na realnym popycie", "precyzji: trafiony numer nie musi byc adresem oferty", () => {
   const list = readPrivate("offer_addresses.json");
