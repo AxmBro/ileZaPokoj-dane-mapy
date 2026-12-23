@@ -10,7 +10,7 @@ on:
     branches: ["kafle/**"]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: kafle
@@ -25,14 +25,17 @@ jobs:
     defaults:
       run:
         shell: bash
+    permissions:
+      contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
       CARTO_VERSION: v6.1.0
       # Zoom 10-12 szerzej (widok 1440 px przy zoomie 11 obejmuje ok. 1 stopnia dlugosci), 13-15 samo miasto.
       BBOX_WIDE: "19.4,49.8,20.5,50.3"
       BBOX_CITY: "19.75,49.95,20.25,50.15"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Miejsce na dysku
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
@@ -41,7 +44,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends postgresql postgresql-16-postgis-3 osm2pgsql osmium-tool \
-            python3-mapnik python3-psycopg2 python3-yaml python3-requests gdal-bin             fonts-noto-core fonts-noto-ui-core fonts-noto-extra fonts-noto-cjk fonts-hanazono fonts-unifont
+            python3-mapnik python3-psycopg2 python3-yaml python3-requests gdal-bin \
+            fonts-noto-core fonts-noto-ui-core fonts-noto-extra fonts-noto-cjk fonts-hanazono fonts-unifont
           python3 -c "import mapnik; print('mapnik', mapnik.mapnik_version())"
       - name: Baza
         run: |
@@ -91,17 +95,19 @@ jobs:
           cp tiles/tiles.json tiles.json
           du -sh "kafle-$dir.tar" | tee -a "$GITHUB_STEP_SUMMARY"
       # Wydanie tylko z main: przebieg z innej galezi to proba, serwer jej nie zobaczy. --latest=false: "Latest" zostaje
-      # przy wydaniu dane-*, bo vps-pull-map-data bierze releases/latest i odrzuca kazdy tag spoza dane-<data>.
+      # przy wydaniu dane-*, bo serwer pobiera dane mapy z releases/latest.
       - name: Wydanie
         if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "kafle-$KAFLE_DIR" "kafle-$KAFLE_DIR.tar" "kafle-$KAFLE_DIR.tar.sha256" tiles.json \
             --title "Kafle mapy $KAFLE_DIR" \
             --latest=false \
-            --notes "Dane: (c) OpenStreetMap contributors, ODbL 1.0. Styl: OpenStreetMap Carto $CARTO_VERSION (CC0)."
+            --notes "Dane: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Styl: OpenStreetMap Carto $CARTO_VERSION (CC0 1.0). Metoda: [README](https://github.com/$GITHUB_REPOSITORY#readme)."
       - name: Kafle z proby
         if: github.ref_name != 'main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: kafle-${{ github.run_id }}
           path: |
