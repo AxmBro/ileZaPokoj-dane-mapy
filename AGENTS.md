@@ -10,17 +10,17 @@ Zasady dla agentów AI i osób, które zmieniają to repo. Repo jest **publiczne
 | adresy budynków instytucji (biblioteki, urzędy, uczelnie) do bramki `known-addr`; bramka staje, gdy wpis jest też na liście prywatnej | ścieżki z dysku, nazwy kont, adresy serwera, e-maile, tokeny |
 | liczby z pomiarów potrzebne kodowi (progi, mnożniki) z jednym zdaniem skąd | odnośniki do prywatnych repo i notatek (`src/...` wtyczki, notatki z researchu, nazwy prób) |
 
-Plik z prywatnymi danymi idzie wyłącznie do `pipeline/fixtures/private/` (w `.gitignore`), a na runner przez sekret: `node pipeline/private_fixtures.mjs` zapisuje go z `PRIVATE_FIXTURES` (JSON `{ "nazwa_pliku.json": [...] }`). Zmiana tych plików = nowa wartość sekretu (`gh secret set PRIVATE_FIXTURES`), nie commit.
+Plik z prywatnymi danymi idzie wyłącznie do `pipeline/fixtures/private/` (w `.gitignore`), a na runner przez sekret: `node pipeline/private-fixtures.ts` zapisuje go z `PRIVATE_FIXTURES` (JSON `{ "nazwa_pliku.json": [...] }`). Zmiana tych plików = nowa wartość sekretu (`gh secret set PRIVATE_FIXTURES`), nie commit.
 
 ## Sprawdzenie przed push
 
 ```bash
 git ls-files | grep -iE "private/|offer_addr"          # musi być pusto
 git grep -nIE "Users|AppData|NOTATKI|src/|@gmail|[.]ps1|vps-" -- ':!AGENTS.md'      # musi być pusto
-git grep -nIP "[\x{2013}\x{2014}\x{2026}\x{201E}\x{201D}]" -- ':!pipeline/normalize.mjs' ':!AGENTS.md'   # musi być pusto
+git grep -nIP "[\x{2013}\x{2014}\x{2026}\x{201E}\x{201D}]" -- ':!pipeline/normalize.ts' ':!AGENTS.md'   # musi być pusto
 ```
 
-`pipeline/normalize.mjs` celowo ma półpauzę i cudzysłowy w regexach - czyta nimi nazwy z danych; `AGENTS.md` zawiera same wzorce.
+`pipeline/normalize.ts` celowo ma półpauzę i cudzysłowy w regexach - czyta nimi nazwy z danych; `AGENTS.md` zawiera same wzorce.
 
 ## Forma
 
@@ -31,8 +31,9 @@ git grep -nIP "[\x{2013}\x{2014}\x{2026}\x{201E}\x{201D}]" -- ':!pipeline/normal
 
 ## Zmiana kodu
 
-- Klucz ulicy (`keyOf` w `pipeline/normalize.mjs`) musi dawać ten sam wynik co odczyt we wtyczce; zmiana = nowa para w `pipeline/fixtures/street_keys.json` i zielona bramka `street-key`.
-- Format plików (`addr_format.mjs`, `graph_format.mjs`, `manifest.mjs`) to kontrakt z wtyczką: zmiana bez zmiany dekodera po stronie wtyczki zepsuje mapę u użytkowników.
-- Wyszukiwanie trasy (`edge_search.mjs`) ma identyczną kopię we wtyczce: zmiana tu = ta sama zmiana tam, inaczej bramki sprawdzają inną trasę niż ta u użytkownika.
-- Nowa bramka w `gates.mjs` ma test w `falsify.mjs` albo, gdy dotyczy grafu, w `falsify_graph.mjs` (wejście, które ją oblewa).
-- Pełny przebieg: `workflow_dispatch` na GitHubie, nie lokalnie. Z gałęzi innej niż `main` to próba bez wydania: raporty i grafy w artefakcie.
+- Klucz ulicy (`keyOf` w `pipeline/normalize.ts`) musi dawać ten sam wynik co odczyt we wtyczce; zmiana = nowa para w `pipeline/fixtures/street_keys.json` i zielony `npm test`.
+- Format plików (`addr-format.ts`, `manifest.ts`) to kontrakt z wtyczką: zmiana bez zmiany dekodera po stronie wtyczki zepsuje mapę u użytkowników.
+- Zero pakietów w czasie działania i jeden język: sam Node. Najdłuższym krokiem jest pobieranie, więc szybszy język nie skróci przebiegu.
+- Grafów dróg i tras nie przywracaj bez programu, który je czyta: były 3/4 wydania i 2/3 czasu pobierania, a wtyczka liczy odległość w linii prostej.
+- Nowa bramka w `gates.ts` ma scenariusz w `falsify.ts` (wejście, które ją oblewa).
+- Przed wydaniem: `npm run check`, `npm test` i ręczny przebieg `dane-mapy` z gałęzi (próba bez wydania, z `falsify.ts`).

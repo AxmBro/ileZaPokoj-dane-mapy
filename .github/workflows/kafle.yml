@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
   render:
-    # ARM z tego samego powodu co dane-mapy.yml: czesc runnerow x64 Geofabrik odrzuca.
+    # ARM, bo runnery x64 bywaja w sieci Amazona, ktorej czesc Geofabrik odrzuca (3.42.157.0/24: 1 z 40 runnerow, 2 z 9
+    # naszych przebiegow, pomiar 2026-11-25); ARM sa tylko w Azure, 22 z 22 polaczone.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
     # Jawne bash = pipefail: domyslne "bash -e" bez niego, wiec wyjatek przed "| tee" dawal zielony krok bez kafli.
@@ -61,7 +62,7 @@ jobs:
           test "$(git -C carto rev-parse HEAD)" = "$CARTO_COMMIT"
       # Prostokat zoomow 10-12 wychodzi poza malopolskie (Slask, Swietokrzyskie), wiec caly kraj jednym plikiem: trzy pliki
       # wojewodztw pobrane w trakcie nocnej aktualizacji Geofabrik maja rozne wersje wezlow z granicy, a osmium merge
-      # zostawia obie ("Node ID twice in input" w extract). Jeden zrzut jak w dane-mapy.yml.
+      # zostawia obie ("Node ID twice in input" w extract).
       - name: Dane OSM
         run: |
           mkdir -p dl

@@ -1,19 +1,15 @@
-# Pobrania (ok. 2,7 GB), biblioteki Pythona i wyniki przebiegów - odtwarzalne, nie w repo
+# Pobrania i wyniki przebiegów - odtwarzalne, nie w repo
+node_modules/
 dl/
-pylib/
 build/
 out/
 release/
 prev/
-results/
-__pycache__/
 *.tar
 *.tar.sha256
 # Prywatne dane testowe - tylko sekret PRIVATE_FIXTURES, nigdy w repo
 pipeline/fixtures/private/
-osrm-tmp/
-osrm_reference.json
-falsify-tmp/
 # Kafle mapy strony: styl i kafle - odtwarzalne z workflow kafle.yml
 carto/
 tiles/
+__pycache__/
