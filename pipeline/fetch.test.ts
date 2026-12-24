@@ -68,6 +68,14 @@ test("pełny kawałek z przerwanego przebiegu (HTTP 416) nie blokuje pobrania", 
   assert.equal((await download(url, target, 1)).sha256, sha256(newFile));
 });
 
+test("przekierowanie prowadzi do pliku", async (t) => {
+  const { url, target } = await serve(t, (request, response) => {
+    if (request.url === "/") response.writeHead(302, { location: "/nowy" }).end();
+    else response.writeHead(200, { "content-length": newFile.length }).end(newFile);
+  });
+  assert.equal((await download(url, target, 1)).sha256, sha256(newFile));
+});
+
 test("błąd serwera ponawia próbę", async (t) => {
   let calls = 0;
   const { url, target } = await serve(t, (_request, response) => {

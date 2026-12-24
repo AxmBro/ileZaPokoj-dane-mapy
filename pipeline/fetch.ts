@@ -4,8 +4,10 @@
 // więc treść sprawdzają CRC archiwum i bramki.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
 import path from "node:path";
-import { Readable, Transform } from "node:stream";
+import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { writeJson } from "./common.ts";
@@ -25,21 +27,38 @@ function idleGuard() {
   return { signal: controller.signal, alive: () => void timer.refresh(), stop: () => clearTimeout(timer) };
 }
 
+/** Zapytanie GET z przekierowaniami. Nie `fetch`, bo ten zrywa po 10 s bez połączenia i Node nie pozwala tego zmienić. */
+function get(url: string, headers: http.OutgoingHttpHeaders, signal: AbortSignal, redirects = 5): Promise<http.IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith("https:") ? https : http;
+    client.get(url, { headers, signal }, (response) => {
+      const { statusCode = 0, headers: { location } } = response;
+      if (statusCode < 300 || statusCode >= 400 || !location) return resolve(response);
+      response.resume();
+      if (!redirects) return reject(new Error("za dużo przekierowań"));
+      resolve(get(new URL(location, url).href, headers, signal, redirects - 1));
+    }).on("error", reject);
+  });
+}
+
 /** Jedna próba od miejsca przerwania. `If-Range`: gdy plik na serwerze się zmienił, przychodzi cały nowy. */
 async function attempt(url: string, part: string, etagFile: string) {
   const have = fs.existsSync(part) && fs.existsSync(etagFile) ? fs.statSync(part).size : 0;
   const range = have ? { Range: `bytes=${have}-`, "If-Range": fs.readFileSync(etagFile, "utf8") } : undefined;
   const idle = idleGuard();
   try {
-    const response = await fetch(url, { headers: { ...HEADERS, ...range }, signal: idle.signal });
+    const response = await get(url, { ...HEADERS, ...range }, idle.signal);
     // Zakres nie do spełnienia: zapisany kawałek jest już pełny albo za długi, więc następna próba zaczyna od zera.
-    if (response.status === 416) fs.rmSync(part, { force: true });
-    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-    const resumed = response.status === 206;
-    const length = Number(response.headers.get("content-length"));
+    if (response.statusCode === 416) fs.rmSync(part, { force: true });
+    if (response.statusCode !== 200 && response.statusCode !== 206) {
+      response.destroy();
+      throw new Error(`HTTP ${response.statusCode}`);
+    }
+    const resumed = response.statusCode === 206;
+    const length = Number(response.headers["content-length"]);
     if (!length) throw new Error("serwer nie podał rozmiaru pliku");
     const size = length + (resumed ? have : 0);
-    const meta = { size, lastModified: response.headers.get("last-modified") ?? "", etag: response.headers.get("etag") ?? "" };
+    const meta = { size, lastModified: response.headers["last-modified"] ?? "", etag: response.headers.etag ?? "" };
     // Bez etagu nie da się bezpiecznie wznowić, więc następna próba zaczyna od zera.
     if (meta.etag) fs.writeFileSync(etagFile, meta.etag);
     else fs.rmSync(etagFile, { force: true });
@@ -49,9 +68,12 @@ async function attempt(url: string, part: string, etagFile: string) {
         done(null, chunk);
       },
     });
-    await pipeline(Readable.fromWeb(response.body), watch, fs.createWriteStream(part, { flags: resumed ? "a" : "w" }));
+    await pipeline(response, watch, fs.createWriteStream(part, { flags: resumed ? "a" : "w" }));
     if (fs.statSync(part).size !== size) throw new Error(`pobrano ${fs.statSync(part).size} z ${size} B`);
     return meta;
+  } catch (error) {
+    // Przerwane zapytanie zgłasza samo "aborted"; prawdziwy powód trzyma sygnał.
+    throw idle.signal.aborted ? idle.signal.reason : error;
   } finally {
     idle.stop();
   }
