@@ -1,4 +1,0 @@
-osmium==4.3.2
-shapely==2.2.0
-numpy==2.5.5
-inflate64==1.0.4
