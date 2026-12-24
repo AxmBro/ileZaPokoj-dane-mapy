@@ -1,37 +1,26 @@
 # ileZaPokoj - dane mapy
 
-> **In English:** open map data for the whole of Poland, rebuilt every month by an automated pipeline: address points from the national register (PRG, CC BY 4.0) and road graphs with turn restrictions from OpenStreetMap (ODbL 1.0). A release is published only when all quality gates pass. Ready-made files are in [Releases](../../releases), the code is MIT. The rest of this README is in Polish.
+> **In English:** address points for the whole of Poland, rebuilt every month from the national register (PRG, CC BY 4.0) by an automated pipeline: compact files per county, a place index and a small decoder. A release is published only when all quality gates pass. Ready-made files are in [Releases](../../releases), the code is MIT. The rest of this README is in Polish.
 
-Raz w miesiącu automat buduje pliki mapy dla całej Polski: punkty adresowe z Państwowego Rejestru Granic (PRG) i grafy dróg z OpenStreetMap. Gotowe pliki są w [wydaniach](../../releases), bez opłat i do dowolnego użycia na [warunkach licencji](#licencje).
+Raz w miesiącu automat buduje pliki z punktami adresowymi całej Polski (ok. 8,6 mln) z Państwowego Rejestru Granic (PRG). Gotowe pliki są w [wydaniach](../../releases), bez opłat i do dowolnego użycia na [warunkach licencji](#licencje).
 
-Korzysta z nich [ileZaPokoj](https://www.ilezapokoj.pl), wtyczka do przeglądarki, która pokazuje oferty pokoi na mapie. Wtyczka liczy z nich adres oferty i trasę do wybranego punktu w przeglądarce użytkownika, bez zapytań do zewnętrznych serwerów geokodowania i tras.
-
-Repo jest publiczne celowo: udostępnia metodę budowy bazy pochodnej z OpenStreetMap (ODbL 1.0, art. 4.6).
+Korzysta z nich [ileZaPokoj](https://www.ilezapokoj.pl), wtyczka do przeglądarki, która pokazuje oferty pokoi na mapie. Adres oferty znajduje w przeglądarce użytkownika, bez zapytań do zewnętrznych serwerów geokodowania.
 
 ## Wydanie
 
-Każde wydanie to [GitHub Release](../../releases) `dane-RRRRMMDD-GGMMSS` z trzema plikami:
+Każde wydanie to [GitHub Release](../../releases) `dane-RRRRMMDD-GGMMSS` z dwoma plikami: archiwum `.tar` i jego sumą SHA-256. W archiwum jest katalog `RRRRMMDD-GGMMSS/`:
 
-| Plik | Co to |
+| Plik | Zawartość |
 |---|---|
-| `dane-RRRRMMDD-GGMMSS.tar` | katalog `RRRRMMDD-GGMMSS/` z plikami danych (niżej) |
-| `dane-RRRRMMDD-GGMMSS.tar.sha256` | suma SHA-256 archiwum |
-| `counts.json` | liczniki punktów, węzłów i zakazów oraz lista mostów - odniesienie bramek następnego wydania; ten sam plik jest w archiwum |
+| `addr-<TERYT powiatu>.bin.gz` | punkty adresowe powiatu: miejscowość, ulica, numer, współrzędne |
+| `addr-index.json.gz` | miejscowość -> powiaty, bbox powiatów |
+| `manifest.json` | źródło z datą, licencja, rozmiar i SHA-256 każdego pliku |
+| `counts.json` | liczba punktów w powiatach i gminach, odniesienie bramek następnego wydania |
+| `graph-index.json.gz` | pusta lista, zostaje dla programów sprawdzających dawny układ wydania |
 
-Zawartość katalogu:
+Plik powiatu to kontener nazwanych strumieni z numerem `format` w nagłówku. Czytający bierze strumienie po nazwie i pomija nieznane, więc nowe dane nie psują starszego programu. Zmiana znaczenia istniejącego strumienia wymaga nowej magii pliku.
 
-| Plik | Zawartość | Źródło |
-|---|---|---|
-| `addr-<TERYT powiatu>.bin.gz` | punkty adresowe powiatu: miejscowość, ulica, numer, współrzędne | PRG |
-| `addr-index.json.gz` | miejscowość -> powiaty, bbox powiatów | PRG |
-| `graph-<obszar>.bin.gz` | graf dróg samochodowych obszaru (miasto, aglomeracja albo powiat) z buforem 8 km, drogami głównymi z 17 km i zakazami skrętu | OSM |
-| `graph-coarse.bin.gz` | graf krajowy głównych dróg do tras między odległymi obszarami, z zakazami skrętu | OSM |
-| `graph-index.json.gz` | obszary i mapa zasięgu plików grafu | OSM |
-| `manifest.json` | format, źródła z datami, licencje, rozmiar i SHA-256 każdego pliku | - |
-
-Adresy i grafy leżą w osobnych plikach, więc licencje się nie mieszają: adresy to wyłącznie PRG, grafy wyłącznie OSM. Jedyny wyjątek to `counts.json`: liczniki z obu źródeł i lista mostów z OSM są w nim w osobnych polach, a pole `licences` mówi, które jest z czego.
-
-Plik grafu to kontener nazwanych strumieni z numerem `format` w nagłówku. Czytający bierze strumienie po nazwie i pomija nieznane, więc nowe dane (w formacie 2 doszły zakazy skrętu `bans` i bit zakazu przyłączania adresów do autostrad) nie psują starszego programu. Zmiana znaczenia istniejącego strumienia wymaga nowej magii pliku.
+Wydania do `dane-20261208-151206` włącznie zawierają też grafy dróg z OpenStreetMap (ODbL 1.0). Metoda ich budowy jest w kodzie pod tagiem danego wydania.
 
 ## Użycie
 
@@ -43,20 +32,18 @@ sha256sum -c dane-*.tar.sha256
 tar -xf dane-*.tar
 ```
 
-Odczyt adresu w Node, z katalogu głównego tego repo (`1261` to TERYT Krakowa):
+Odczyt adresu w Node 24.12 lub nowszym, z katalogu głównego tego repo (`1261` to TERYT Krakowa):
 
 ```js
 import fs from "node:fs";
 import zlib from "node:zlib";
-import { createAddrIndex, decodeAddr, lookup } from "./pipeline/addr_format.mjs";
+import { createAddrIndex, decodeAddr, lookup } from "./pipeline/addr-format.ts";
 
 const file = zlib.gunzipSync(fs.readFileSync("20261208-151206/addr-1261.bin.gz"));
 const index = createAddrIndex(decodeAddr(file));
 const { status, chosen } = lookup(index, { place: "Kraków", street: "Rajska", number: "1" });
 console.log(status, chosen.lat, chosen.lon); // exact 50.06488 19.92963
 ```
-
-Grafy czyta `decodeGraph` z [`graph_format.mjs`](pipeline/graph_format.mjs), a trasę liczy [`edge_search.mjs`](pipeline/edge_search.mjs).
 
 Serwowanie bez przestoju (tak robi serwer wtyczki):
 
@@ -70,43 +57,54 @@ Pliki `.gz` serwuj bez `Content-Encoding` - klient rozpakowuje je sam.
 ## Jak powstaje
 
 1. Workflow [`dane-mapy.yml`](.github/workflows/dane-mapy.yml) rusza 8. dnia miesiąca, zapasowo 11. (tylko gdy wydania z tego miesiąca jeszcze nie ma), albo ręcznie.
-2. [`fetch.py`](pipeline/fetch.py) pobiera `POLSKA.zip` z PRG i miesięczny plik `poland-RRMM01.osm.pbf` z Geofabrik ze sprawdzeniem md5.
-3. [`run_pipeline.mjs`](pipeline/run_pipeline.mjs) buduje adresy i grafy, liczy manifest i uruchamia bramki jakości ([`gates.mjs`](pipeline/gates.mjs)): kompletność powiatów, zmiana liczby punktów względem poprzedniego wydania, znane adresy, zgodność klucza ulicy z wtyczką, trasy kontrolne, przyłączanie adresów po właściwej stronie rzeki, zakazy skrętu i osiągalność, mosty, rozmiary plików, rozdział licencji.
-4. [`osrm_reference.mjs`](pipeline/osrm_reference.mjs) porównuje trasy z lokalnym OSRM w obszarach wylosowanych na ten miesiąc z całego kraju. Wynik jest w podsumowaniu przebiegu jako ostrzeżenie, nie blokuje wydania.
-5. Wydanie powstaje tylko z gałęzi `main` i przy wszystkich zielonych bramkach. Czerwona bramka nie publikuje nic, a użytkownicy zostają na poprzednich danych.
+2. Pobiera `POLSKA.zip` z PRG (ok. 0,6 GB) i poprzednie wydanie, do porównania.
+3. Czyta punkty prosto z archiwum, przelicza współrzędne z PUWG 1992 na WGS84 i zapisuje po jednym pliku na powiat.
+4. Sprawdza gotowe pliki bramkami jakości. Czerwona bramka nie publikuje nic, a użytkownicy zostają na poprzednich danych.
+5. Z gałęzi `main` powstaje wydanie. Przebieg z innej gałęzi to próba bez wydania, z dodatkowymi testami, które celowo psują dane.
+
+| Bramka | Co łapie |
+|---|---|
+| `zip-integrity`, `prg-schema`, `prg-count` | uszkodzone archiwum, zmienione kolumny, zgubione rekordy |
+| `input-fresh`, `prg-quality` | stare dane, puste pola, zepsute kodowanie |
+| `powiat-complete`, `powiat-delta` | brak powiatu albo gminy, nagły ubytek lub przyrost |
+| `prev-match` | adresy z poprzedniego wydania, które zniknęły, zmieniły położenie albo leżą daleko od powiatu |
+| `known-addr`, `offer-addr` | błąd wspólny obu wydaniom: stałe adresy o znanym położeniu |
+| `roundtrip`, `traps` | różnicę między danymi a gotowym plikiem, znane pułapki numeracji |
+| `addr-files`, `manifest-integrity` | podmieniony, uszkodzony albo za duży plik |
+
+Gdy staną bramki porównawcze, najpierw sprawdź, czy adresy z raportu są w źródle pod innym kodem:
+
+- **Są** (gmina przeszła do innego powiatu): uruchom workflow ręcznie i w polu `allow` wpisz nazwy bramek, które mają tylko ostrzec. Nadanie wsi praw miejskich niczego nie zatrzymuje, bo bramka pomija ostatnią cyfrę kodu gminy.
+- **Nie ma ich** (źródło zgubiło gminy): nie używaj `allow`, zostaw poprzednie wydanie i spróbuj później. Tak było z paczką PRG z 2026-12-23: przed zmianą podziału kraju 1 stycznia brakowało w niej 12 gmin, czyli 32 tys. adresów.
+
+Cofnięcie złego wydania: `gh release edit <poprzednie wydanie> --latest`. Kto pobiera `releases/latest`, wróci do poprzednich danych.
 
 ## Struktura
 
-| Krok | Plik | Co robi |
-|---|---|---|
-| - | `pipeline/run_pipeline.mjs` | uruchamia kroki po kolei; padnięty krok zatrzymuje publikację |
-| 1 | `pipeline/fetch.py` | pobiera PRG i OSM, z wznawianiem i sumami kontrolnymi |
-| 2 | `pipeline/prg_read.py` | czyta punkty adresowe z `POLSKA.zip` strumieniowo, bez rozpakowania na dysk |
-| 3 | `pipeline/osm_extract.py` | wydziela z OSM drogi samochodowe z prędkością w każdą stronę, bariery, zakazy skrętu, granice i próbkę adresów do kontroli |
-| 3b | `pipeline/areas.py`, `pipeline/areas_config.json` | zamienia listę miast i aglomeracji oraz wszystkie pozostałe powiaty na obszary grafu z buforem |
-| 4 | `pipeline/addr_build.mjs`, `pipeline/addr_format.mjs` | buduje pliki adresów per powiat i ich format binarny |
-| 5 | `pipeline/graph_build.mjs`, `pipeline/graph_format.mjs` | buduje grafy obszarów (zakręty najwyżej 20 m od drogi, zasięg bez odciętych kawałków sieci) i graf krajowy |
-| 6 | `pipeline/manifest.mjs` | składa katalog wydania i manifest z sumami |
-| 7 | `pipeline/gates.mjs` | bramki jakości na gotowych plikach |
-| - | `pipeline/edge_search.mjs` | wyszukiwanie trasy po krawędziach z zakazami i karami za skręt - ten sam plik co we wtyczce |
-| - | `pipeline/router.mjs`, `pipeline/normalize.mjs`, `pipeline/common.mjs` | przyłączanie punktu do drogi (do bramek), klucze nazw ulic i miejscowości, wspólne narzędzia |
-| - | `pipeline/osrm_reference.mjs` | porównanie tras z lokalnym OSRM na runnerze |
-| - | `pipeline/fixtures/` | dane testowe bramek: znane adresy, pary kluczy ulic, liczniki startowe |
-| - | `pipeline/private_fixtures.mjs` | zapisuje prywatne dane testowe z sekretu runnera (adresy z ofert nie leżą w repo) |
-| - | `pipeline/falsify.mjs`, `pipeline/falsify_prg.py`, `pipeline/falsify_hooks/`, `pipeline/falsify_graph.mjs` | testy bramek: psują wejście albo gotowe pliki i sprawdzają, że publikacja staje |
+Całość to TypeScript, który Node uruchamia bez kompilacji i bez pakietów z npm. TypeScript z `devDependencies` służy tylko do sprawdzania typów.
 
-Testy bramek celowo psują wejście albo gotowe pliki i sprawdzają, że publikacja staje na właściwej bramce. [`falsify_graph.mjs`](pipeline/falsify_graph.mjs) idzie w każdym przebiegu próbnym (z gałęzi innej niż `main`). [`falsify.mjs`](pipeline/falsify.mjs) wymaga pobranych danych i udanego przebiegu, więc uruchamia się go ręcznie: `node pipeline/falsify.mjs . build/run-RRRR-MM-DD`. Własnego testu nie mają jeszcze bramki `prg-total`, `prg-quality`, `known-addr`, `offer-addr`, `powiat-contain`, `roundtrip`, `traps`, `street-key`, `coverage-snap` i `graph-route`.
+| Plik w `pipeline/` | Co robi |
+|---|---|
+| `run-pipeline.ts` | uruchamia kroki po kolei; padnięty krok zatrzymuje publikację |
+| `fetch.ts` | pobiera PRG, z wznawianiem |
+| `prg-read.ts`, `prg-format.ts`, `tsv.ts` | czyta punkty z archiwum strumieniowo, bez rozpakowania na dysk |
+| `addr-build.ts`, `addr-format.ts`, `normalize.ts` | buduje pliki powiatów; format, wyszukiwanie i klucze nazw |
+| `manifest.ts` | składa katalog wydania i manifest z sumami |
+| `gates.ts` | bramki jakości na gotowych plikach |
+| `falsify.ts` | psuje dane i sprawdza, że publikacja staje na właściwej bramce |
+| `private-fixtures.ts` | zapisuje prywatne dane testowe z sekretu runnera |
+| `fixtures/` | dane testowe: znane adresy, pary kluczy ulic |
 
 ## Budowa lokalna
 
-Wymaga Node 22+, Pythona 3.13, ok. 4,1 GB RAM i 7,7 GB dysku; pełny przebieg trwa ok. 40 min, a na runnerze ze wzorcem OSRM ok. 55 min (najdłużej pobieranie).
+Wymaga Node 24.12 lub nowszego i programu `unzip` z obsługą Deflate64 (sprawdza to `unzip -v`; na Windows jest w Git Bash), ok. 1,4 GB RAM i 1,3 GB dysku. Po pobraniu danych całość trwa ok. 2 minut.
 
 ```bash
-python -m pip install --target pylib -r pipeline/requirements.txt
-node pipeline/run_pipeline.mjs --pylib=pylib --publish=out
+node pipeline/run-pipeline.ts --prev=<rozpakowany katalog poprzedniego wydania>
+npm ci && npm run check && npm test
 ```
 
-Wynik trafia do `out/current`. Bramka `offer-addr` czyta prywatne dane testowe z `pipeline/fixtures/private/`, których nie ma w repo: lokalnie jest pomijana, na runnerze dostarcza je sekret `PRIVATE_FIXTURES`. W forku bez tego sekretu workflow zatrzyma się na tej bramce.
+Wynik trafia do `out/current`. Bez `--prev` bramki porównawcze są lokalnie pomijane. Tak samo `offer-addr`, która czyta prywatne dane testowe z `pipeline/fixtures/private/`: nie ma ich w repo, na runnerze dostarcza je sekret `PRIVATE_FIXTURES`. W forku bez sekretu i bez poprzedniego wydania wpisz te bramki w polu `allow`.
 
 ## Kafle mapy strony
 
@@ -116,7 +114,7 @@ Wydanie `kafle-RRRRMMDD-GGMMSS` (tylko z `main`) zawiera archiwum kafli, jego su
 
 ## Licencje
 
-- Kod: MIT ([`LICENSE`](LICENSE)). Stawki kar za skręt i tabele prędkości powstały na podstawie profilu `car.lua` z OSRM (BSD-2-Clause, [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)).
+- Kod: MIT ([`LICENSE`](LICENSE)).
 - Adresy: Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Opracowano na podstawie materiałów państwowego zasobu geodezyjnego i kartograficznego. Przetworzenie: wybór pól, normalizacja nazw, podział na powiaty, kompresja. Datę pliku źródłowego i datę pobrania podaje `manifest.json` (`sources`).
-- Grafy dróg: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), pobrane z [Geofabrik](https://download.geofabrik.de/europe/poland.html). Na tej samej licencji są adresy testowe w `pipeline/fixtures/known_addresses.json`.
+- Adresy testowe w `pipeline/fixtures/known_addresses.json`: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - Kafle mapy: dane © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); styl OpenStreetMap Carto, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Przy wyświetlaniu wymagany widoczny podpis "© OpenStreetMap" z odnośnikiem do https://www.openstreetmap.org/copyright.
