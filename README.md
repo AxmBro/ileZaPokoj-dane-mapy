@@ -56,7 +56,7 @@ Pliki `.gz` serwuj bez `Content-Encoding` - klient rozpakowuje je sam.
 
 ## Jak powstaje
 
-1. Workflow [`dane-mapy.yml`](.github/workflows/dane-mapy.yml) rusza 8. dnia miesiąca, zapasowo 11. (tylko gdy wydania z tego miesiąca jeszcze nie ma), albo ręcznie.
+1. Workflow [`dane-mapy.yml`](.github/workflows/dane-mapy.yml) rusza 8. dnia miesiąca i ponawia codziennie do 11., dopóki nie ma wydania z tego miesiąca, albo ręcznie.
 2. Pobiera `POLSKA.zip` z PRG (ok. 0,6 GB) i poprzednie wydanie, do porównania.
 3. Czyta punkty prosto z archiwum, przelicza współrzędne z PUWG 1992 na WGS84 i zapisuje po jednym pliku na powiat.
 4. Sprawdza gotowe pliki bramkami jakości. Czerwona bramka nie publikuje nic, a użytkownicy zostają na poprzednich danych.

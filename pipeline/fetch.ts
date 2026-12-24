@@ -56,7 +56,10 @@ async function attempt(url: string, part: string, etagFile: string) {
     }
     const resumed = response.statusCode === 206;
     const length = Number(response.headers["content-length"]);
-    if (!length) throw new Error("serwer nie podał rozmiaru pliku");
+    if (!length) {
+      response.destroy();
+      throw new Error("serwer nie podał rozmiaru pliku");
+    }
     const size = length + (resumed ? have : 0);
     const meta = { size, lastModified: response.headers["last-modified"] ?? "", etag: response.headers.etag ?? "" };
     // Bez etagu nie da się bezpiecznie wznowić, więc następna próba zaczyna od zera.

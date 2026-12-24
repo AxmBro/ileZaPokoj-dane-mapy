@@ -4,10 +4,9 @@ name: dane-mapy
 
 on:
   schedule:
-    # Minuta inna niz :00, bo o pelnych godzinach GitHub przy obciazeniu porzuca przebiegi; drugi termin dziala tylko,
-    # gdy ten miesiac nie ma jeszcze wydania.
-    - cron: "17 3 8 * *"
-    - cron: "17 3 11 * *"
+    # Minuta inna niz :00, bo o pelnych godzinach GitHub przy obciazeniu porzuca przebiegi. Kolejne dni dzialaja tylko, gdy
+    # ten miesiac nie ma jeszcze wydania: serwer PRG bywa calymi godzinami nieosiagalny z sieci GitHuba (2026-12-24, 16 z 16 maszyn).
+    - cron: "17 3 8-11 * *"
   workflow_dispatch:
     inputs:
       allow:
