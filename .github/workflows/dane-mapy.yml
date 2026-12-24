@@ -40,15 +40,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/dane-mapy.yml/enable"
+      # Brak polaczenia z serwerem PRG to ostrzezenie, a nie czerwony przebieg z mailem co dzien. Czerwony dopiero powyzej 45 dni
+      # od ostatniego wydania: 11. dnia zwykle wydanie ma do 34 dni, a po jednym opuszczonym miesiacu ponad 55.
       - id: done
+        if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
+          PRG_SERVER: https://opendata.geoportal.gov.pl/
+          MAX_AGE_DAYS: 45
         run: |
-          month=$(date -u +%Y%m)
-          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --json tagName -q '.[].tagName')
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && grep -q "^dane-${month}" <<<"$tags"; then
-            echo "Wydanie z ${month} juz jest - pomijam."
+          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName,isLatest -q '.[] | select(.tagName | startswith("dane-")) | "\(.tagName) \(.isLatest)"')
+          latest=$(awk '$2 == "true" { print $1 }' <<<"$releases")
+          built=${latest:5:8}
+          # Kazde wydanie z tego miesiaca, takze cofniete: inaczej nastepnego dnia zle dane wrocilyby jako nowe.
+          if grep -q "^dane-$(date -u +%Y%m)" <<<"$releases"; then
+            echo "Wydanie z tego miesiaca juz jest."
             echo "skip=1" >> "$GITHUB_OUTPUT"
+          elif ! curl -sS -o /dev/null --connect-timeout 60 --max-time 90 "$PRG_SERVER"; then
+            age=$(( ($(date -u +%s) - $(date -ud "${built:-19700101}" +%s)) / 86400 ))
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Serwer PRG::Brak polaczenia z GitHuba, dzis bez budowy. Ostatnie wydanie: ${latest:-brak}, $age dni temu."
+            [ "$age" -le "$MAX_AGE_DAYS" ]
           fi
 
   build:
@@ -74,14 +86,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName,isLatest -q '[.[] | select(.isLatest) | .tagName][0] // ""')
-          if [ -z "$tag" ]; then echo "Brak poprzedniego wydania."; exit 0; fi
-          mkdir prev
-          cd prev
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$tag.tar" --pattern "$tag.tar.sha256"
-          sha256sum -c "$tag.tar.sha256"
-          tar -xf "$tag.tar"
-          echo "PREV=prev/${tag#dane-}" >> "$GITHUB_ENV"
+          prev=$(bash pipeline/release.sh previous)
+          echo "PREV=$prev" >> "$GITHUB_ENV"
       - name: Budowa z bramkami
         env:
           ALLOW: ${{ inputs.allow }}
@@ -96,20 +102,7 @@ jobs:
         if: github.ref_name == 'main'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          dir=$(date -u +%Y%m%d-%H%M%S)
-          mkdir -p release
-          cp -r out/current "release/$dir"
-          tar -cf "dane-$dir.tar" -C release "$dir"
-          sha256sum "dane-$dir.tar" > "dane-$dir.tar.sha256"
-          prg=$(node -p "new Date(require('./out/current/manifest.json').sources.prg.lastModified).toISOString().slice(0, 10)")
-          cat > notes.md <<EOF
-          - **Adresy** (\`addr-*\`): Państwowy Rejestr Granic, Główny Urząd Geodezji i Kartografii, plik z $prg, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Opracowano na podstawie materiałów państwowego zasobu geodezyjnego i kartograficznego, dane przetworzone.
-          - Zawartość plików, użycie i metoda budowy: [README](https://github.com/$GITHUB_REPOSITORY#readme).
-          EOF
-          gh release create "dane-$dir" "dane-$dir.tar" "dane-$dir.tar.sha256" \
-            --title "Dane mapy $dir" \
-            --notes-file notes.md
+        run: bash pipeline/release.sh publish
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
