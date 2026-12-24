@@ -1,0 +1,28 @@
+# Typy i testy jednostkowe przy kazdej zmianie. Pelna budowa z testami bramek: reczny przebieg dane-mapy z galezi.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Ten sam runner co dane-mapy.yml, bo krok "unzip" sprawdza jego system.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "26"
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - name: unzip czyta Deflate64 (metoda, ktora GUGiK pakuje punkty)
+        run: unzip -v | grep -i deflate64
